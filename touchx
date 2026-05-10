@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+
+import sys
+
+extensions = {
+    "python": ".py",
+    "py": ".py",
+    "javascript": ".js",
+    "typescript": ".ts",
+    "java": ".java",
+    "c": ".c",
+    "cpp": ".cpp",
+    "c++": ".cpp",
+    "csharp": ".cs",
+    "go": ".go",
+    "rust": ".rs",
+    "ruby": ".rb",
+    "php": ".php",
+    "swift": ".swift",
+    "kotlin": ".kt",
+    "scala": ".scala",
+    "r": ".r",
+    "perl": ".pl",
+    "lua": ".lua",
+    "haskell": ".hs",
+    "dart": ".dart",
+    "objective-c": ".m",
+    "matlab": ".m",
+    "shell": ".sh",
+    "bash": ".sh",
+    "zsh": ".zsh",
+    "powershell": ".ps1",
+    "sql": ".sql",
+    "html": ".html",
+    "css": ".css",
+    "xml": ".xml",
+    "json": ".json",
+    "yaml": ".yaml",
+    "toml": ".toml",
+    "markdown": ".md",
+    "dockerfile": ".dockerfile",
+    "makefile": ".mk",
+    "assembly": ".asm",
+    "fortran": ".f90",
+    "cobol": ".cob",
+    "lisp": ".lisp",
+    "clojure": ".clj",
+    "ocaml": ".ml",
+    "elixir": ".ex",
+    "erlang": ".erl",
+    "fsharp": ".fs",
+    "groovy": ".groovy",
+    "julia": ".jl",
+    "nim": ".nim",
+    "protobuf": ".proto",
+    "solidity": ".sol",
+    "verilog": ".v",
+    "vhdl": ".vhd",
+}
+
+
+def valid_filename(name: str) -> bool:
+    forbidden = ['/', '.', '\\', ':', '*', '?', '"', '<', '>', '|']
+    correct_name = ""
+    for char in name:
+        if char in forbidden:
+            continue
+        correct_name += char
+    return correct_name
+
+
+if __name__ == "__main__":
+    arg = sys.argv[1:]
+    result = ""
+    if len(arg) < 2:
+        print("Usage: ./touchx <word1> [word2 ...] <language>")
+        print("Example: ./touchx hello world python")
+        sys.exit(1)
+
+    *words, language = arg
+
+    filename = "_".join(valid_filename(w) for w in words)
+
+    if language.lower() not in extensions:
+        try:
+            with open(filename, 'w'):
+                print(f"Created: {filename}")
+        except BaseException as e:
+            print(f"ERROR: {e}")
+            sys.exit(1)
+
+    filename += extensions[language.lower()]
+
+    open(filename, "w").close()
+    print(f"Created: {filename}")
