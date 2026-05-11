@@ -1,95 +1,136 @@
 #!/usr/bin/env python3
 
 import sys
+import os
 
-extensions = {
-    "python": ".py",
-    "py": ".py",
-    "javascript": ".js",
-    "typescript": ".ts",
+EXTENSIONS = {
+    # Python
+    "python": ".py", "py": ".py",
+    # JavaScript / TypeScript
+    "javascript": ".js", "js": ".js",
+    "typescript": ".ts", "ts": ".ts",
+    # JVM
     "java": ".java",
-    "c": ".c",
-    "cpp": ".cpp",
-    "c++": ".cpp",
-    "csharp": ".cs",
-    "go": ".go",
-    "rust": ".rs",
-    "ruby": ".rb",
-    "php": ".php",
-    "swift": ".swift",
-    "kotlin": ".kt",
+    "kotlin": ".kt", "kt": ".kt",
     "scala": ".scala",
-    "r": ".r",
+    "groovy": ".groovy",
+    # C family
+    "c": ".c",
+    "cpp": ".cpp", "c++": ".cpp",
+    "csharp": ".cs", "cs": ".cs",
+    "objective-c": ".m", "objc": ".m",
+    # Systems
+    "go": ".go",
+    "rust": ".rs", "rs": ".rs",
+    "assembly": ".asm", "asm": ".asm",
+    # Scripting
+    "ruby": ".rb", "rb": ".rb",
+    "php": ".php",
     "perl": ".pl",
     "lua": ".lua",
-    "haskell": ".hs",
     "dart": ".dart",
-    "objective-c": ".m",
-    "matlab": ".m",
-    "shell": ".sh",
+    # Shell
+    "shell": ".sh", "sh": ".sh",
     "bash": ".sh",
     "zsh": ".zsh",
-    "powershell": ".ps1",
+    "powershell": ".ps1", "ps1": ".ps1",
+    # Functional
+    "haskell": ".hs", "hs": ".hs",
+    "lisp": ".lisp",
+    "clojure": ".clj", "clj": ".clj",
+    "ocaml": ".ml", "ml": ".ml",
+    "elixir": ".ex", "ex": ".ex",
+    "erlang": ".erl", "erl": ".erl",
+    "fsharp": ".fs", "fs": ".fs",
+    # Data / Config
     "sql": ".sql",
     "html": ".html",
     "css": ".css",
     "xml": ".xml",
     "json": ".json",
-    "yaml": ".yaml",
+    "yaml": ".yaml", "yml": ".yaml",
     "toml": ".toml",
-    "markdown": ".md",
+    "markdown": ".md", "md": ".md",
+    # Build / Infra
     "dockerfile": ".dockerfile",
     "makefile": ".mk",
-    "assembly": ".asm",
+    "protobuf": ".proto", "proto": ".proto",
+    # Scientific
+    "matlab": ".m",
+    "r": ".r",
+    "julia": ".jl", "jl": ".jl",
     "fortran": ".f90",
+    # Other
+    "swift": ".swift",
     "cobol": ".cob",
-    "lisp": ".lisp",
-    "clojure": ".clj",
-    "ocaml": ".ml",
-    "elixir": ".ex",
-    "erlang": ".erl",
-    "fsharp": ".fs",
-    "groovy": ".groovy",
-    "julia": ".jl",
     "nim": ".nim",
-    "protobuf": ".proto",
-    "solidity": ".sol",
+    "solidity": ".sol", "sol": ".sol",
     "verilog": ".v",
     "vhdl": ".vhd",
 }
 
+FORBIDDEN_CHARS = set(r'/.\:*?"<>|')
 
-def valid_filename(name: str) -> bool:
-    forbidden = ['/', '.', '\\', ':', '*', '?', '"', '<', '>', '|']
-    correct_name = ""
-    for char in name:
-        if char in forbidden:
-            continue
-        correct_name += char
-    return correct_name
+
+def sanitize(name: str) -> str:
+    """Remove forbidden filesystem characters from a name segment."""
+    return "".join(ch for ch in name if ch not in FORBIDDEN_CHARS)
+
+
+def print_help():
+    print("Usage:   touchx <word1> [word2 ...] <language>")
+    print("Example: touchx hello world python")
+    print("         touchx api service typescript")
+    print()
+    print(f"Supported languages: {', '.join(sorted(EXTENSIONS))}")
+
+
+def main():
+    args = sys.argv[1:]
+
+    if not args or args[0] in ("-h", "--help"):
+        print_help()
+        sys.exit(0)
+
+    if len(args) < 2:
+        print("Error: at least one name word and a language are required.")
+        print()
+        print_help()
+        sys.exit(1)
+
+    *words, language = args
+    language = language.lower()
+
+    # Sanitize each word and filter out empty results
+    clean_words = [sanitize(w) for w in words]
+    clean_words = [w for w in clean_words if w]
+
+    if not clean_words:
+        print("Error: all name segments were empty after sanitization.")
+        sys.exit(1)
+
+    base_name = "_".join(clean_words)
+
+    # Unknown language → create file without extension
+    if language not in EXTENSIONS:
+        print(f"Warning: unknown language '{language}'. Creating file without extension.")
+        filename = base_name
+    else:
+        filename = base_name + EXTENSIONS[language]
+
+    # Check if file already exists
+    if os.path.exists(filename):
+        print(f"Error: '{filename}' already exists.")
+        sys.exit(1)
+
+    try:
+        with open(filename, "w") as f:
+            pass
+        print(f"Created: {filename}")
+    except OSError as e:
+        print(f"Error: could not create file — {e}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
-    arg = sys.argv[1:]
-    result = ""
-    if len(arg) < 2:
-        print("Usage: ./touchx <word1> [word2 ...] <language>")
-        print("Example: ./touchx hello world python")
-        sys.exit(1)
-
-    *words, language = arg
-
-    filename = "_".join(valid_filename(w) for w in words)
-
-    if language.lower() not in extensions:
-        try:
-            with open(filename, 'w'):
-                print(f"Created: {filename}")
-        except BaseException as e:
-            print(f"ERROR: {e}")
-            sys.exit(1)
-
-    filename += extensions[language.lower()]
-
-    open(filename, "w").close()
-    print(f"Created: {filename}")
+    main()
